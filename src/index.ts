@@ -1,21 +1,21 @@
-import { exit } from "process";
-import { CommandsRegistry, handlerLogin, registerCommand, runCommand } from "./commands.js";
+import { CommandsRegistry, handlerLogin, handlerRegister, registerCommand, runCommand } from "./commands.js";
 
-function main() {
+async function main() {
   const registry = {} as CommandsRegistry;
   registerCommand(registry, "login", handlerLogin);
+  registerCommand(registry, "register", handlerRegister);
   const args = process.argv.slice(2);
 
   if (args.length < 1) {
     console.log("No command provided");
-    exit(1);
+    process.exit(1);
   }
 
   const cmdName = args[0];
   const otherArgs = args.slice(1);
 
   try {
-    runCommand(registry, cmdName, ...otherArgs);
+    await runCommand(registry, cmdName, ...otherArgs);
   } catch (error: unknown) {
     if (error instanceof Error) {
       console.error(error.message);
@@ -23,8 +23,10 @@ function main() {
       console.error(error);
     }
 
-    exit(1);
+    process.exit(1);
   }
+
+  process.exit(0);
 }
 
 main();

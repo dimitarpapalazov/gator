@@ -1,29 +1,54 @@
 import { setUser } from "./config.js";
+import { createUser, getUserByName } from "./lib/db/queries/users.js";
 
 export type CommandsRegistry = Record<string, CommandHandler>;
 
-export function handlerLogin(cmdName: string, ...args: string[]) {
+export async function handlerLogin(cmdName: string, ...args: string[]) {
     if (args.length === 0) {
         throw new Error("No arguments provided for login");
     }
 
     const username = args[0];
+    const userInDatabase = await getUserByName(username);
+
+    if (!userInDatabase) {
+        throw new Error(`No user registered with name: ${username}`);
+    }
+
     setUser(username);
     console.log("Current username set to:", username);
+}
+
+export async function handlerRegister(cmdName: string, ...args: string[]) {
+    if (args.length === 0) {
+        throw new Error("No arguments provided for register");
+    }
+
+    const name = args[0];
+    const alreadyExists = await getUserByName(name);
+
+    if (alreadyExists) {
+        throw new Error(`User with name: ${name} already exists`);
+    }
+
+    const user = await createUser(name);
+    console.log("Registered user with data:", user);
+    setUser(name);
+    console.log("Current username set to:", name);
 }
 
 export function registerCommand(registry: CommandsRegistry, cmdName: string, handler: CommandHandler) {
     registry[cmdName] = handler;
 }
 
-export function runCommand(registry: CommandsRegistry, cmdName: string, ...args: string[]) {
+export async function runCommand(registry: CommandsRegistry, cmdName: string, ...args: string[]) {
     const handler = registry[cmdName];
 
     if (!handler) {
         throw new Error(`No command registered with name: ${cmdName}`);
     }
 
-    handler(cmdName, ...args);
+    await handler(cmdName, ...args);
 }
 
-type CommandHandler = (cmdName: string, ...args: string[]) => void;
+type CommandHandler = (cmdName: string, ...args: string[]) => Promise<void>;
