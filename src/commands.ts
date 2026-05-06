@@ -1,5 +1,5 @@
-import { setUser } from "./config.js";
-import { createUser, getUserByName, truncateUsers } from "./lib/db/queries/users.js";
+import { readConfig, setUser } from "./config.js";
+import { createUser, getUserByName, getUsers, truncateUsers } from "./lib/db/queries/users.js";
 
 export type CommandsRegistry = Record<string, CommandHandler>;
 
@@ -45,6 +45,21 @@ export async function handlerReset(cmdName: string, ...args: string[]) {
     }
 
     console.log("Successfully truncated users");
+}
+
+export async function handlerUsers(cmdName: string, ...args: string[]) {
+    const users = await getUsers();
+    const config = readConfig();
+
+    for (const user of users) {
+        let line = `* ${user.name}`;
+
+        if (user.name === config.currentUserName) {
+            line += " (current)";
+        }
+
+        console.log(line);
+    }
 }
 
 export function registerCommand(registry: CommandsRegistry, cmdName: string, handler: CommandHandler) {
