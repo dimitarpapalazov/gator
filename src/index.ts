@@ -1,9 +1,30 @@
-import { readConfig, setUser } from "./config.js";
+import { exit } from "process";
+import { CommandsRegistry, handlerLogin, registerCommand, runCommand } from "./commands.js";
 
 function main() {
-  setUser("Dimitar");
-  const config = readConfig();
-  console.log(config);
+  const registry = {} as CommandsRegistry;
+  registerCommand(registry, "login", handlerLogin);
+  const args = process.argv.slice(2);
+
+  if (args.length < 1) {
+    console.log("No command provided");
+    exit(1);
+  }
+
+  const cmdName = args[0];
+  const otherArgs = args.slice(1);
+
+  try {
+    runCommand(registry, cmdName, ...otherArgs);
+  } catch (error: unknown) {
+    if (error instanceof Error) {
+      console.error(error.message);
+    } else {
+      console.error(error);
+    }
+
+    exit(1);
+  }
 }
 
 main();
