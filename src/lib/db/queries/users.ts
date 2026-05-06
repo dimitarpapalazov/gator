@@ -11,3 +11,14 @@ export async function getUserByName(name: string) {
     const [result] = await db.select().from(users).where(eq(users.name, name));
     return result;
 }
+
+export async function truncateUsers() {
+    try {
+        await db.delete(users).returning();
+    } catch (e) {
+        console.error(e);
+        return false;
+    }
+
+    return true;
+}
