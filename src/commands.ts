@@ -1,6 +1,6 @@
 import { readConfig, setUser } from "./config.js";
 import { fetchFeed } from "./feed.js";
-import { createFeedFollow, getFeedFollowsForFeed, getFeedFollowsForUser, truncateFeedFollows } from "./lib/db/queries/feedFollows.js";
+import { createFeedFollow, deleteFeedFollow, getFeedFollowsForFeed, getFeedFollowsForUser, truncateFeedFollows } from "./lib/db/queries/feedFollows.js";
 import { createFeed, getFeedByUrl, getFeeds, truncateFeeds } from "./lib/db/queries/feeds.js";
 import { createUser, getUserByName, getUsers, truncateUsers } from "./lib/db/queries/users.js";
 import { Feed, User } from "./schema.js";
@@ -129,13 +129,13 @@ export async function handlerFollow(cmdName: string, user: User, ...args: string
     }
 
     const url = args[0];
-    const feed = getFeedByUrl(url);
+    const feed = await getFeedByUrl(url);
 
     if (!feed) {
         throw new Error(`No feed with url: ${url} found`);
     }
 
-    const feedFollow = await createFeedFollow((await feed).id, user.id);
+    const feedFollow = await createFeedFollow(feed.id, user.id);
 
     if (!feedFollow) {
         throw new Error("Failed creating feed follow");
@@ -159,6 +159,27 @@ export async function handlerFollowing(cmdName: string, user: User, ...args: str
     for (const feed of feeds) {
         console.log(`* ${feed.feeds.name}`);
     }
+}
+
+export async function handlerUnfollow(cmdName: string, user: User, ...args: string[]) {
+    if (args.length < 1) {
+        throw new Error("Needed url argument provided for follow");
+    }
+
+    const url = args[0];
+    const feed = await getFeedByUrl(url);
+
+    if (!feed) {
+        throw new Error(`No feed with url: ${url} found`);
+    }
+
+    const isDeleted = await deleteFeedFollow(feed, user);
+
+    if (!isDeleted) {
+        throw new Error("Failed deleting feed follow");
+    }
+
+    console.log(`${user.name} unfollowed: ${url}`);
 }
 
 export function registerCommand(registry: CommandsRegistry, cmdName: string, handler: CommandHandler) {

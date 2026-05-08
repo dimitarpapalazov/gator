@@ -1,6 +1,6 @@
 import { Feed, feedFollows, feeds, User, users } from "src/schema.js";
 import { db } from "../index.js";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 
 export async function createFeedFollow(feedId: string, userId: string) {
     const [created] = await db.insert(feedFollows).values({ feedId, userId }).returning();
@@ -28,6 +28,17 @@ export async function getFeedFollowsForFeed(feed: Feed) {
         .innerJoin(feeds, eq(feeds.id, feedFollows.feedId))
         .where(eq(feedFollows.feedId, feed.id));
     return result;
+}
+
+export async function deleteFeedFollow(feed: Feed, user: User) {
+    try {
+        await db.delete(feedFollows).where(and(eq(feedFollows.userId, user.id), eq(feedFollows.feedId, feed.id)));
+    } catch (e) {
+        console.error(e);
+        return false;
+    }
+
+    return true;
 }
 
 export async function truncateFeedFollows() {
