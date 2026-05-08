@@ -1,16 +1,39 @@
+import { scrapeFeeds } from "src/aggregations.js";
 import { fetchFeed } from "src/feed.js";
 import { createFeedFollow, deleteFeedFollow, getFeedFollowsForFeed } from "src/lib/db/queries/feedFollows.js";
 import { createFeed, getFeedByUrl, getFeeds } from "src/lib/db/queries/feeds.js";
 import { Feed, User } from "src/schema.js";
 
 export async function handlerAgg(cmdName: string, ...args: string[]) {
-    const feed = await fetchFeed("https://www.wagslane.dev/index.xml");
-
-    if (!feed) {
-        throw new Error("agg command failed");
+    if (args.length < 1) {
+        throw new Error("Needed time_between_reqs argument provided for agg");
     }
 
-    console.log(JSON.stringify(feed, undefined, 4));
+    const duration = args[0];
+    const timeBetweenReqs = parseDuration(duration);
+
+    const handleError = (error: unknown) => {
+        if (error instanceof Error) {
+            console.error(error.message);
+        } else {
+            console.error(error);
+        }
+    }
+
+    console.log(`Collecting feeds every ${duration}`);
+    scrapeFeeds().catch(handleError);
+
+    const interval = setInterval(() => {
+        scrapeFeeds().catch(handleError);
+    }, timeBetweenReqs);
+
+    await new Promise<void>((resolve) => {
+        process.on("SIGINT", () => {
+            console.log("Shutting down feed aggregator...");
+            clearInterval(interval);
+            resolve();
+        });
+    });
 }
 
 export async function handlerAddfeed(cmdName: string, user: User, ...args: string[]) {
@@ -117,5 +140,30 @@ function printFeed(feed: Feed, users: User | User[]) {
 
     for (const user of users) {
         console.log(`\t${user.name}`)
+    }
+}
+
+function parseDuration(durationStr: string): number {
+    const regex = /^(\d+)(ms|s|m|h)$/;
+    const match = durationStr.match(regex);
+
+    if (match === null) {
+        throw new Error("duration not parsable");
+    }
+
+    const value = parseInt(match[1]);
+    const unit = match[2];
+
+    switch (unit) {
+        case "ms":
+            return value;
+        case "s":
+            return value * 1000;
+        case "m":
+            return value * 1000 * 60;
+        case "h":
+            return value * 1000 * 60 * 60;
+        default:
+            throw new Error("Unknown time unit")
     }
 }

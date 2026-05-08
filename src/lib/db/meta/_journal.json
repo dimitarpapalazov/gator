@@ -36,6 +36,13 @@
       "when": 1778261490373,
       "tag": "0004_slim_loa",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1778268505294,
+      "tag": "0005_free_marauders",
+      "breakpoints": true
     }
   ]
 }
