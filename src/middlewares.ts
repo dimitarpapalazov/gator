@@ -1,4 +1,4 @@
-import { CommandHandler, UserCommandHandler } from "./commands.js";
+import { CommandHandler, UserCommandHandler } from "./commands/commands.js";
 import { readConfig } from "./config.js";
 import { getUserByName } from "./lib/db/queries/users.js";
 
