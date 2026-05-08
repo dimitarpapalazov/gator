@@ -1,7 +1,7 @@
 import { readConfig, setUser } from "./config.js";
 import { fetchFeed } from "./feed.js";
-import { createFeed } from "./lib/db/queries/feeds.js";
-import { createUser, getUserByName, getUsers, truncateUsers } from "./lib/db/queries/users.js";
+import { createFeed, getFeeds } from "./lib/db/queries/feeds.js";
+import { createUser, getUserById, getUserByName, getUsers, truncateUsers } from "./lib/db/queries/users.js";
 import { Feed, User } from "./schema.js";
 
 export type CommandsRegistry = Record<string, CommandHandler>;
@@ -92,6 +92,16 @@ export async function handlerAddfeed(cmdName: string, ...args: string[]) {
     }
 
     printFeed(created, user);
+}
+
+export async function handlerFeeds(cmdName: string, ...args: string[]) {
+    const feeds = await getFeeds();
+
+    for (const feed of feeds) {
+        const user = await getUserById(feed.userId);
+        printFeed(feed, user);
+        console.log();
+    }
 }
 
 export function registerCommand(registry: CommandsRegistry, cmdName: string, handler: CommandHandler) {
