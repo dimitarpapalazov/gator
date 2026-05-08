@@ -1,6 +1,8 @@
 import { readConfig, setUser } from "./config.js";
 import { fetchFeed } from "./feed.js";
+import { createFeed } from "./lib/db/queries/feeds.js";
 import { createUser, getUserByName, getUsers, truncateUsers } from "./lib/db/queries/users.js";
+import { Feed, User } from "./schema.js";
 
 export type CommandsRegistry = Record<string, CommandHandler>;
 
@@ -73,6 +75,25 @@ export async function handlerAgg(cmdName: string, ...args: string[]) {
     console.log(JSON.stringify(feed, undefined, 4));
 }
 
+export async function handlerAddfeed(cmdName: string, ...args: string[]) {
+    const username = readConfig().currentUserName;
+    const user = await getUserByName(username);
+
+    if (args.length < 2) {
+        throw new Error("Needed 2 arguments provided for addfeed");
+    }
+
+    const name = args[0];
+    const url = args[1];
+    const created = await createFeed(name, url, user.id);
+
+    if (!created) {
+        throw new Error("Failed creating feed");
+    }
+
+    printFeed(created, user);
+}
+
 export function registerCommand(registry: CommandsRegistry, cmdName: string, handler: CommandHandler) {
     registry[cmdName] = handler;
 }
@@ -85,6 +106,24 @@ export async function runCommand(registry: CommandsRegistry, cmdName: string, ..
     }
 
     await handler(cmdName, ...args);
+}
+
+function printFeed(feed: Feed, user: User) {
+    console.log("-Feed-");
+
+    for (const field in feed) {
+        if (field === "userId") {
+            console.log("user:");
+
+            for (const userField in user) {
+                console.log(`\t${userField}: ${user[userField]}`);
+            }
+
+            continue;
+        }
+
+        console.log(`${field}: ${feed[field]}`);
+    }
 }
 
 type CommandHandler = (cmdName: string, ...args: string[]) => Promise<void>;
