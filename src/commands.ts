@@ -1,4 +1,5 @@
 import { readConfig, setUser } from "./config.js";
+import { fetchFeed } from "./feed.js";
 import { createUser, getUserByName, getUsers, truncateUsers } from "./lib/db/queries/users.js";
 
 export type CommandsRegistry = Record<string, CommandHandler>;
@@ -60,6 +61,16 @@ export async function handlerUsers(cmdName: string, ...args: string[]) {
 
         console.log(line);
     }
+}
+
+export async function handlerAgg(cmdName: string, ...args: string[]) {
+    const feed = await fetchFeed("https://www.wagslane.dev/index.xml");
+
+    if (!feed) {
+        throw new Error("agg command failed");
+    }
+
+    console.log(JSON.stringify(feed, undefined, 4));
 }
 
 export function registerCommand(registry: CommandsRegistry, cmdName: string, handler: CommandHandler) {
