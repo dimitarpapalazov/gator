@@ -4,6 +4,7 @@ import { handlerReset } from "./reset.js";
 import { handlerLogin, handlerRegister, handlerUsers } from "./users.js";
 import { handlerAddfeed, handlerAgg, handlerFeeds, handlerFollow, handlerUnfollow } from "./feeds.js";
 import { handlerFollowing } from "./feedFollows.js";
+import { handlerBrowse } from "./posts.js";
 
 export type CommandsRegistry = Record<string, CommandHandler>;
 export function getRegistry() {
@@ -19,6 +20,7 @@ export function getRegistry() {
     registerCommand(registry, "follow", middlewareLoggedIn(handlerFollow));
     registerCommand(registry, "following", middlewareLoggedIn(handlerFollowing));
     registerCommand(registry, "unfollow", middlewareLoggedIn(handlerUnfollow));
+    registerCommand(registry, "browse", middlewareLoggedIn(handlerBrowse));
 
     return registry
 }

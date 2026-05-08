@@ -1,5 +1,4 @@
 import { scrapeFeeds } from "src/aggregations.js";
-import { fetchFeed } from "src/feed.js";
 import { createFeedFollow, deleteFeedFollow, getFeedFollowsForFeed } from "src/lib/db/queries/feedFollows.js";
 import { createFeed, getFeedByUrl, getFeeds } from "src/lib/db/queries/feeds.js";
 import { Feed, User } from "src/schema.js";
