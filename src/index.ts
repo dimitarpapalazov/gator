@@ -1,4 +1,4 @@
-import { CommandsRegistry, handlerAddfeed, handlerAgg, handlerFeeds, handlerLogin, handlerRegister, handlerReset, handlerUsers, registerCommand, runCommand } from "./commands.js";
+import { CommandsRegistry, handlerAddfeed, handlerAgg, handlerFeeds, handlerFollow, handlerFollowing, handlerLogin, handlerRegister, handlerReset, handlerUsers, registerCommand, runCommand } from "./commands.js";
 
 async function main() {
   const registry = {} as CommandsRegistry;
@@ -9,6 +9,8 @@ async function main() {
   registerCommand(registry, "agg", handlerAgg);
   registerCommand(registry, "addfeed", handlerAddfeed);
   registerCommand(registry, "feeds", handlerFeeds);
+  registerCommand(registry, "follow", handlerFollow);
+  registerCommand(registry, "following", handlerFollowing);
   const args = process.argv.slice(2);
 
   if (args.length < 1) {

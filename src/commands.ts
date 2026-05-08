@@ -1,6 +1,7 @@
 import { readConfig, setUser } from "./config.js";
 import { fetchFeed } from "./feed.js";
-import { createFeed, getFeeds } from "./lib/db/queries/feeds.js";
+import { createFeedFollow, getFeedFollowsForFeed, getFeedFollowsForUser } from "./lib/db/queries/feedFollows.js";
+import { createFeed, getFeedByUrl, getFeeds } from "./lib/db/queries/feeds.js";
 import { createUser, getUserById, getUserByName, getUsers, truncateUsers } from "./lib/db/queries/users.js";
 import { Feed, User } from "./schema.js";
 
@@ -85,13 +86,20 @@ export async function handlerAddfeed(cmdName: string, ...args: string[]) {
 
     const name = args[0];
     const url = args[1];
-    const created = await createFeed(name, url, user.id);
+    const feed = await createFeed(name, url);
 
-    if (!created) {
+    if (!feed) {
         throw new Error("Failed creating feed");
     }
 
-    printFeed(created, user);
+    const feedFollow = await createFeedFollow(feed.id, user.id);
+
+    if (!feedFollow) {
+        throw new Error("Failed creating feed follow");
+        // revert feed changes
+    }
+
+    printFeed(feed, user);
 }
 
 export async function handlerFeeds(cmdName: string, ...args: string[]) {
@@ -104,14 +112,57 @@ export async function handlerFeeds(cmdName: string, ...args: string[]) {
     }
 
     for (const feed of feeds) {
-        const user = await getUserById(feed.userId);
+        const feedFollows = await getFeedFollowsForFeed(feed);
 
-        if (!user) {
+        if (!feedFollows) {
             throw new Error(`No user found for feed: ${feed.url}`);
         }
 
-        printFeed(feed, user);
+        const users = feedFollows.map(feedFollow => feedFollow.users);
+        printFeed(feed, users);
         console.log("------");
+    }
+}
+
+export async function handlerFollow(cmdName: string, ...args: string[]) {
+    const username = readConfig().currentUserName;
+    const user = await getUserByName(username);
+
+    if (args.length < 1) {
+        throw new Error("Needed url argument provided for follow");
+    }
+
+    const url = args[0];
+    const feed = getFeedByUrl(url);
+
+    if (!feed) {
+        throw new Error(`No feed with url: ${url} found`);
+    }
+
+    const feedFollow = await createFeedFollow((await feed).id, user.id);
+
+    if (!feedFollow) {
+        throw new Error("Failed creating feed follow");
+    }
+
+    console.log(`Feed: ${feedFollow.feeds.name}`);
+    console.log(`User: ${feedFollow.users.name}`);
+}
+
+export async function handlerFollowing(cmdName: string, ...args: string[]) {
+    const username = readConfig().currentUserName;
+    const user = await getUserByName(username);
+    const feeds = await getFeedFollowsForUser(user);
+
+    if (feeds.length === 0) {
+        console.log("No following feeds found for current user:", username);
+        return;
+    }
+
+    console.log(`${username} feeds:`);
+
+    for (const feed of feeds) {
+        console.log(`* ${feed.feeds.name}`);
     }
 }
 
@@ -129,18 +180,22 @@ export async function runCommand(registry: CommandsRegistry, cmdName: string, ..
     await handler(cmdName, ...args);
 }
 
-function printFeed(feed: Feed, user: User) {
+function printFeed(feed: Feed, users: User | User[]) {
+    if (!Array.isArray(users)) {
+        users = [users];
+    }
+
     console.log("-Feed-");
     console.log(`ID: ${feed.id}`);
     console.log(`Created At: ${feed.createdAt}`);
     console.log(`Updated At: ${feed.updatedAt}`);
     console.log(`Name: ${feed.name}`);
     console.log(`URL: ${feed.url}`);
-    console.log(`User:`);
-    console.log(`\tID: ${user.id}`);
-    console.log(`\tCreatedAt: ${user.createdAt}`);
-    console.log(`\tUpdatedAt: ${user.updatedAt}`);
-    console.log(`\tName: ${user.name}`);
+    console.log(`Users:`);
+
+    for (const user of users) {
+        console.log(`\t${user.name}`)
+    }
 }
 
 type CommandHandler = (cmdName: string, ...args: string[]) => Promise<void>;
