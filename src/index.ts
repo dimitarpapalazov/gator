@@ -1,4 +1,5 @@
 import { CommandsRegistry, handlerAddfeed, handlerAgg, handlerFeeds, handlerFollow, handlerFollowing, handlerLogin, handlerRegister, handlerReset, handlerUsers, registerCommand, runCommand } from "./commands.js";
+import { middlewareLoggedIn } from "./middlewares.js";
 
 async function main() {
   const registry = {} as CommandsRegistry;
@@ -7,10 +8,10 @@ async function main() {
   registerCommand(registry, "reset", handlerReset);
   registerCommand(registry, "users", handlerUsers);
   registerCommand(registry, "agg", handlerAgg);
-  registerCommand(registry, "addfeed", handlerAddfeed);
+  registerCommand(registry, "addfeed", middlewareLoggedIn(handlerAddfeed));
   registerCommand(registry, "feeds", handlerFeeds);
-  registerCommand(registry, "follow", handlerFollow);
-  registerCommand(registry, "following", handlerFollowing);
+  registerCommand(registry, "follow", middlewareLoggedIn(handlerFollow));
+  registerCommand(registry, "following", middlewareLoggedIn(handlerFollowing));
   const args = process.argv.slice(2);
 
   if (args.length < 1) {
@@ -24,11 +25,11 @@ async function main() {
   try {
     await runCommand(registry, cmdName, ...otherArgs);
   } catch (error: unknown) {
-    if (error instanceof Error) {
-      console.error(error.message);
-    } else {
-      console.error(error);
-    }
+    // if (error instanceof Error) {
+    //   console.error(error.message);
+    // } else {
+    console.error(error);
+    // }
 
     process.exit(1);
   }

@@ -1,8 +1,8 @@
 import { readConfig, setUser } from "./config.js";
 import { fetchFeed } from "./feed.js";
-import { createFeedFollow, getFeedFollowsForFeed, getFeedFollowsForUser } from "./lib/db/queries/feedFollows.js";
-import { createFeed, getFeedByUrl, getFeeds } from "./lib/db/queries/feeds.js";
-import { createUser, getUserById, getUserByName, getUsers, truncateUsers } from "./lib/db/queries/users.js";
+import { createFeedFollow, getFeedFollowsForFeed, getFeedFollowsForUser, truncateFeedFollows } from "./lib/db/queries/feedFollows.js";
+import { createFeed, getFeedByUrl, getFeeds, truncateFeeds } from "./lib/db/queries/feeds.js";
+import { createUser, getUserByName, getUsers, truncateUsers } from "./lib/db/queries/users.js";
 import { Feed, User } from "./schema.js";
 
 export type CommandsRegistry = Record<string, CommandHandler>;
@@ -42,13 +42,15 @@ export async function handlerRegister(cmdName: string, ...args: string[]) {
 }
 
 export async function handlerReset(cmdName: string, ...args: string[]) {
-    const result = await truncateUsers();
+    const users = await truncateUsers();
+    const feeds = await truncateFeeds();
+    const feedFollows = await truncateFeedFollows();
 
-    if (!result) {
-        throw new Error("Failed truncating users");
+    if (!users || !feeds || !feedFollows) {
+        throw new Error("Failed truncating tables");
     }
 
-    console.log("Successfully truncated users");
+    console.log("Successfully truncated tables");
 }
 
 export async function handlerUsers(cmdName: string, ...args: string[]) {
@@ -76,10 +78,7 @@ export async function handlerAgg(cmdName: string, ...args: string[]) {
     console.log(JSON.stringify(feed, undefined, 4));
 }
 
-export async function handlerAddfeed(cmdName: string, ...args: string[]) {
-    const username = readConfig().currentUserName;
-    const user = await getUserByName(username);
-
+export async function handlerAddfeed(cmdName: string, user: User, ...args: string[]) {
     if (args.length < 2) {
         throw new Error("Needed 2 arguments provided for addfeed");
     }
@@ -124,10 +123,7 @@ export async function handlerFeeds(cmdName: string, ...args: string[]) {
     }
 }
 
-export async function handlerFollow(cmdName: string, ...args: string[]) {
-    const username = readConfig().currentUserName;
-    const user = await getUserByName(username);
-
+export async function handlerFollow(cmdName: string, user: User, ...args: string[]) {
     if (args.length < 1) {
         throw new Error("Needed url argument provided for follow");
     }
@@ -149,9 +145,8 @@ export async function handlerFollow(cmdName: string, ...args: string[]) {
     console.log(`User: ${feedFollow.users.name}`);
 }
 
-export async function handlerFollowing(cmdName: string, ...args: string[]) {
-    const username = readConfig().currentUserName;
-    const user = await getUserByName(username);
+export async function handlerFollowing(cmdName: string, user: User, ...args: string[]) {
+    const username = user.name;
     const feeds = await getFeedFollowsForUser(user);
 
     if (feeds.length === 0) {
@@ -198,4 +193,5 @@ function printFeed(feed: Feed, users: User | User[]) {
     }
 }
 
-type CommandHandler = (cmdName: string, ...args: string[]) => Promise<void>;
+export type CommandHandler = (cmdName: string, ...args: string[]) => Promise<void>;
+export type UserCommandHandler = (cmdName: string, user: User, ...args: string[]) => Promise<void>;

@@ -29,3 +29,14 @@ export async function getFeedFollowsForFeed(feed: Feed) {
         .where(eq(feedFollows.feedId, feed.id));
     return result;
 }
+
+export async function truncateFeedFollows() {
+    try {
+        await db.delete(feedFollows).returning();
+    } catch (e) {
+        console.error(e);
+        return false;
+    }
+
+    return true;
+}
