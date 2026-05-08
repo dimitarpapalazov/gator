@@ -96,11 +96,22 @@ export async function handlerAddfeed(cmdName: string, ...args: string[]) {
 
 export async function handlerFeeds(cmdName: string, ...args: string[]) {
     const feeds = await getFeeds();
+    const size = feeds.length;
+
+    if (size === 0) {
+        console.log("No feeds found!");
+        return;
+    }
 
     for (const feed of feeds) {
         const user = await getUserById(feed.userId);
+
+        if (!user) {
+            throw new Error(`No user found for feed: ${feed.url}`);
+        }
+
         printFeed(feed, user);
-        console.log();
+        console.log("------");
     }
 }
 
@@ -120,20 +131,16 @@ export async function runCommand(registry: CommandsRegistry, cmdName: string, ..
 
 function printFeed(feed: Feed, user: User) {
     console.log("-Feed-");
-
-    for (const field in feed) {
-        if (field === "userId") {
-            console.log("user:");
-
-            for (const userField in user) {
-                console.log(`\t${userField}: ${user[userField]}`);
-            }
-
-            continue;
-        }
-
-        console.log(`${field}: ${feed[field]}`);
-    }
+    console.log(`ID: ${feed.id}`);
+    console.log(`Created At: ${feed.createdAt}`);
+    console.log(`Updated At: ${feed.updatedAt}`);
+    console.log(`Name: ${feed.name}`);
+    console.log(`URL: ${feed.url}`);
+    console.log(`User:`);
+    console.log(`\tID: ${user.id}`);
+    console.log(`\tCreatedAt: ${user.createdAt}`);
+    console.log(`\tUpdatedAt: ${user.updatedAt}`);
+    console.log(`\tName: ${user.name}`);
 }
 
 type CommandHandler = (cmdName: string, ...args: string[]) => Promise<void>;
