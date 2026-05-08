@@ -31,3 +31,14 @@ export async function getPostsForUser(user: User, limit: number = 2) {
         .limit(limit);
     return result;
 }
+
+export async function truncatePosts() {
+    try {
+        await db.delete(posts).returning();
+    } catch (e) {
+        console.error(e);
+        return false;
+    }
+
+    return true;
+}
